@@ -11,7 +11,7 @@ export const UI_TEXT = {
       practice: 'Daily Practice'
     },
     fontsAndLanguage: 'Language & Fonts',
-    projectCredit: 'A community service project by Maulana Syed Imon Rizvi',
+    projectCredit: 'A research project by Maulana Syed Imon Rizvi',
     workInProgress: 'Work in progress',
     footerTitle: 'The Richest Treasure · Imam Ali’s Letter 53 to Malik al-Ashtar · Translated by Rasheed Turabi',
     sourcePdfLink: 'Source PDF Document',
@@ -27,7 +27,7 @@ export const UI_TEXT = {
       practice: 'روزمرہ عمل'
     },
     fontsAndLanguage: 'زبان اور فونٹ',
-    projectCredit: 'مولانا سید ایمون رضوی کی جانب سے ایک سماجی خدمت کا منصوبہ',
+    projectCredit: 'مولانا سیّد آئمن رضوی کا تحقیقی منصوبہ',
     workInProgress: 'کام جاری ہے',
     footerTitle: 'سب سے قیمتی خزانہ · امام علیؑ کا خط ۵۳ بنام مالک اشترؒ · اردو نستعلیق و انگریزی تجزیاتی مطالعہ',
     sourcePdfLink: 'اصل پی ڈی ایف دستاویز',

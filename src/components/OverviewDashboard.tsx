@@ -137,6 +137,12 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
           borderColor: 'var(--border-hairline)'
         }}
       >
+        <div
+          className="mb-6 inline-flex min-h-10 items-center rounded-full border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-950"
+          role="note"
+        >
+          {ui.projectCredit}
+        </div>
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-8">
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
@@ -160,7 +166,6 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
             </p>
 
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
-              <span>{ui.projectCredit}</span>
               <span
                 className="inline-flex min-h-8 items-center rounded-full border border-amber-200 bg-amber-50 px-3 font-semibold text-amber-900"
                 role="status"
