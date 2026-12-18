@@ -44,7 +44,7 @@ interface LetterReaderProps {
 }
 
 type ScriptMode = 'current' | 'bilingual-ar' | 'trilingual';
-type AudioTrackLang = 'en' | 'ur' | 'ar';
+type AudioTrackLang = 'en' | 'ar';
 type ArabicEditionChoice = 'al-islam' | 'subhi';
 
 function splitIntoSpeechChunks(text: string, maxLen = 150): string[] {
@@ -178,7 +178,7 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
   const [showCustomImport, setShowCustomImport] = useState(false);
 
   // Use the device's built-in speech synthesis; no server-generated audio is needed.
-  const [audioLang, setAudioLang] = useState<AudioTrackLang>(isUrdu ? 'ur' : 'en');
+  const [audioLang, setAudioLang] = useState<AudioTrackLang>('en');
   const [selectedBrowserVoiceURI, setSelectedBrowserVoiceURI] = useState('');
   const [speechRate, setSpeechRate] = useState<number>(1.0);
   const [speechState, setSpeechState] = useState<'idle' | 'playing' | 'paused'>('idle');
@@ -244,11 +244,6 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
   useEffect(() => {
     speechRateRef.current = speechRate;
   }, [speechRate]);
-
-  // Keep audio default synced when user switches primary UI language unless Arabic is chosen
-  useEffect(() => {
-    setAudioLang((prev) => (prev === 'ar' ? 'ar' : isUrdu ? 'ur' : 'en'));
-  }, [isUrdu]);
 
   // Load speech synthesis voices
   useEffect(() => {
@@ -399,7 +394,7 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
   const speechSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
   const nativeVoicesForLanguage = useMemo(() => {
-    const prefix = audioLang === 'ar' ? 'ar' : audioLang === 'ur' ? 'ur' : 'en';
+    const prefix = audioLang === 'ar' ? 'ar' : 'en';
     return availableVoices.filter((voice) => voice.lang.toLowerCase().startsWith(prefix));
   }, [availableVoices, audioLang]);
 
@@ -416,11 +411,8 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
       }
       return paras;
     }
-    if (audioLang === 'ur') {
-      return currentUrSection.paragraphs;
-    }
     return currentEnSection.paragraphs;
-  }, [audioLang, currentSection.id, currentEnSection, currentUrSection, customArabic, arabicEditionChoice, alIslamEdition, currentArSection]);
+  }, [audioLang, currentSection.id, currentEnSection, customArabic, arabicEditionChoice, alIslamEdition, currentArSection]);
 
   const playBrowserParagraphs = (startIdx: number, sessionId: number) => {
     if (!speechSupported) {
@@ -436,8 +428,8 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
     if (!matchingVoice) {
       setAudioError(
         isUrdu
-          ? `اس ڈیوائس میں ${audioLang === 'ar' ? 'عربی' : audioLang === 'ur' ? 'اردو' : 'انگریزی'} آواز موجود نہیں۔ Android پر Settings > Accessibility > Text-to-speech output میں مفت وائس پیک انسٹال کریں۔`
-          : `No ${audioLang === 'ar' ? 'Arabic' : audioLang === 'ur' ? 'Urdu' : 'English'} voice is installed. On Android, install a free voice pack in Settings > Accessibility > Text-to-speech output.`
+          ? `اس ڈیوائس میں ${audioLang === 'ar' ? 'عربی' : 'انگریزی'} آواز موجود نہیں۔ Android پر Settings > Accessibility > Text-to-speech output میں مفت وائس پیک انسٹال کریں۔`
+          : `No ${audioLang === 'ar' ? 'Arabic' : 'English'} voice is installed. On Android, install a free voice pack in Settings > Accessibility > Text-to-speech output.`
       );
       setSpeechState('idle');
       setSpeakingIndex(-1);
@@ -470,8 +462,7 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
         }
 
         const utterance = new SpeechSynthesisUtterance(chunks[chunkIdx]);
-        utterance.lang =
-          audioLang === 'ar' ? 'ar-SA' : audioLang === 'ur' ? 'ur-PK' : 'en-US';
+        utterance.lang = audioLang === 'ar' ? 'ar-SA' : 'en-US';
         if (matchingVoice) {
           utterance.voice = matchingVoice;
         }
@@ -715,8 +706,7 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
                 {(
                   [
                     { id: 'ar', label: 'العربية' },
-                    { id: 'en', label: 'English' },
-                    { id: 'ur', label: 'اردو' }
+                    { id: 'en', label: 'English' }
                   ] as const
                 ).map((track) => (
                   <button
@@ -837,8 +827,8 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
             {speechSupported && !matchingVoice && (
               <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
                 {isUrdu
-                  ? `آپ کے ڈیوائس میں ${audioLang === 'ar' ? 'عربی' : audioLang === 'ur' ? 'اردو' : 'انگریزی'} آواز دستیاب نہیں۔ Android پر Settings > Accessibility > Text-to-speech output میں مفت وائس پیک انسٹال کریں۔`
-                  : `No ${audioLang === 'ar' ? 'Arabic' : audioLang === 'ur' ? 'Urdu' : 'English'} voice is installed. On Android, install a free voice pack in Settings > Accessibility > Text-to-speech output.`}
+                  ? `آپ کے ڈیوائس میں ${audioLang === 'ar' ? 'عربی' : 'انگریزی'} آواز دستیاب نہیں۔ Android پر Settings > Accessibility > Text-to-speech output میں مفت وائس پیک انسٹال کریں۔`
+                  : `No ${audioLang === 'ar' ? 'Arabic' : 'English'} voice is installed. On Android, install a free voice pack in Settings > Accessibility > Text-to-speech output.`}
               </span>
             )}
           </div>
