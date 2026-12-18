@@ -3,7 +3,7 @@ import { LETTER_SECTIONS } from './letter53Data';
 
 export const HISTORICAL_PREFACE_UR = {
   title: 'تاریخی پس منظر اور سند',
-  author: 'امام علی ابن ابی طالبؑ (چوتھے خلیفۂ اسلام)',
+  author: 'امام علی ابن ابی طالبؑ',
   recipient: 'مالک اشترؒ، گورنرِ مصر',
   translator: 'مستند اردو ترجمہ (مقابلۂ متن رشید ترابی)',
   pdfUrl: '/assets/aistudio/the_richest_treasure__63e526da.pdf',
