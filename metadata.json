@@ -1,0 +1,8 @@
+{
+  "name": "The Richest Treasure — Letter 53 Analytics",
+  "description": "Interactive analytical platform exploring concepts, sentiment arcs, network graphs, mental models, mind-maps, and daily actionable wisdom from Imam Ali's Letter 53 to Malik al-Ashtar.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
