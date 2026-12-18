@@ -135,6 +135,12 @@ html[lang="ur"] .text-lg {
   line-height: 2;
 }
 
+html[lang="ur"] .italic,
+html[lang="ur"] em,
+html[lang="ur"] i {
+  font-style: normal;
+}
+
 @media (min-width: 1024px) {
   html[lang="ur"] .text-xs {
     font-size: 1rem;
