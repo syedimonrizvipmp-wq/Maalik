@@ -29,6 +29,7 @@ import { AppView, Language, SentimentDimension } from '../types/letter';
 
 interface OverviewDashboardProps {
   language: Language;
+  lastReadSectionId: string;
   onNavigateToSection: (sectionId: string) => void;
   onNavigateView: (view: AppView) => void;
   onSearchKeywordInReader: (keyword: string) => void;
@@ -49,6 +50,7 @@ const DIMENSION_META: {
 
 export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
   language,
+  lastReadSectionId,
   onNavigateToSection,
   onNavigateView,
   onSearchKeywordInReader
@@ -57,6 +59,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
   const ui = getUiText(language);
   const sections = isUrdu ? LETTER_SECTIONS_UR : LETTER_SECTIONS;
   const preface = isUrdu ? HISTORICAL_PREFACE_UR : HISTORICAL_PREFACE;
+  const lastReadSection = sections.find((section) => section.id === lastReadSectionId);
 
   const [overviewTab, setOverviewTab] = useState<'analytics' | 'history' | 'rhetoric'>('analytics');
   const [selectedStageId, setSelectedStageId] = useState<string>('stage-1');
@@ -175,6 +178,22 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                 <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{isUrdu ? 'مکمل تشریحی خط پڑھیں' : 'Read Annotated Letter'}</span>
               </button>
+
+              {lastReadSection && lastReadSection.id !== 'sec-01' && (
+                <button
+                  type="button"
+                  onClick={() => onNavigateToSection(lastReadSection.id)}
+                  className="inline-flex min-h-[46px] items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-semibold text-blue-900 transition-colors hover:bg-blue-50 whitespace-nowrap"
+                  style={{ borderColor: 'var(--border-hairline)' }}
+                >
+                  <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {isUrdu
+                      ? `مطالعہ جاری رکھیں · باب ${lastReadSection.order}`
+                      : `Continue reading · Section ${lastReadSection.order}`}
+                  </span>
+                </button>
+              )}
 
               <button
                 type="button"
