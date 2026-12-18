@@ -217,10 +217,10 @@ export const DailyWisdomStudio: React.FC<DailyWisdomStudioProps> = ({
   ];
 
   return (
-    <div className="mx-auto max-w-[1280px] space-y-10 px-5 py-10 sm:px-8">
+    <div className="mx-auto max-w-[1600px] space-y-8 px-4 py-6 sm:space-y-10 sm:px-6 sm:py-10 lg:px-8 2xl:px-10">
       <div className="flex flex-col gap-5 border-b pb-6 lg:flex-row lg:items-end lg:justify-between" style={{ borderColor: 'var(--border-hairline)' }}>
         <div>
-          <h1 className="font-display text-3xl font-semibold">
+          <h1 className="font-display text-2xl font-semibold sm:text-3xl xl:text-4xl">
             {isUrdu ? 'جدید تناظر، ذہنی مشق اور روزمرہ عملی زندگی' : 'Modern Contexts, Active Recall & Daily Practice Studio'}
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm" style={{ color: 'var(--text-secondary)' }}>

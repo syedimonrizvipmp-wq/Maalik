@@ -193,7 +193,7 @@ export default function App() {
           color: 'var(--text-muted)'
         }}
       >
-        <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-3 px-5 sm:flex-row sm:items-center sm:px-8">
+        <div className="mx-auto flex max-w-[1600px] flex-col items-start justify-between gap-3 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8 2xl:px-10">
           <div>{ui.footerTitle}</div>
           <div className="flex items-center gap-5">
             <a

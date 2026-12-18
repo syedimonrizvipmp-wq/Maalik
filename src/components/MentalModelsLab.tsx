@@ -327,9 +327,9 @@ export const MentalModelsLab: React.FC<MentalModelsLabProps> = ({
     .join(' ');
 
   return (
-    <div className="mx-auto max-w-[1280px] space-y-12 px-5 py-10 sm:px-8">
+    <div className="mx-auto max-w-[1600px] space-y-10 px-4 py-6 sm:space-y-12 sm:px-6 sm:py-10 lg:px-8 2xl:px-10">
       <div className="border-b pb-6" style={{ borderColor: 'var(--border-hairline)' }}>
-        <h1 className="font-display text-3xl font-semibold">
+        <h1 className="font-display text-2xl font-semibold sm:text-3xl xl:text-4xl">
           {isUrdu ? 'فکری ماڈلز، فیصلہ سازی اور تشخیصی آئینہ' : 'Mental Models, Crisis Decisions & Health Audit'}
         </h1>
         <p className="mt-1.5 max-w-2xl text-sm" style={{ color: 'var(--text-secondary)' }}>

@@ -19,6 +19,7 @@ import {
   computeCoOccurrenceMatrixUr,
   computeKeywordStatsUr
 } from '../data/analyticsUrdu';
+import { getUiText } from '../data/uiStrings';
 import {
   HISTORICAL_MILESTONES,
   RHETORICAL_STAGES,
@@ -53,6 +54,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
   onSearchKeywordInReader
 }) => {
   const isUrdu = language === 'ur';
+  const ui = getUiText(language);
   const sections = isUrdu ? LETTER_SECTIONS_UR : LETTER_SECTIONS;
   const preface = isUrdu ? HISTORICAL_PREFACE_UR : HISTORICAL_PREFACE;
 
@@ -123,10 +125,10 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
   };
 
   return (
-    <div className="mx-auto max-w-[1280px] space-y-12 px-5 py-10 sm:px-8">
+    <div className="mx-auto max-w-[1600px] space-y-10 px-4 py-6 sm:space-y-12 sm:px-6 sm:py-10 lg:px-8 2xl:px-10">
       {/* Hero Editorial Composition */}
       <section
-        className="rounded-2xl border p-7 sm:p-10"
+        className="rounded-2xl border p-5 sm:p-8 lg:p-10"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-hairline)'
@@ -142,7 +144,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
               <span>{preface.translator}</span>
             </div>
 
-            <h1 className="font-display headline-balance mt-3 text-3xl font-semibold tracking-tight sm:text-5xl">
+            <h1 className="font-display headline-balance mt-3 text-2xl font-semibold tracking-tight sm:text-4xl xl:text-5xl">
               {isUrdu
                 ? 'عادلانہ قیادت اور طرزِ حکمرانی کا تجزیاتی مرقع'
                 : 'An Analytical Atlas of Ethical Leadership & Governance'}
@@ -153,6 +155,16 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                 ? 'حضرت امام علیؑ کے گورنرِ مصر مالک اشترؒ کے نام ساتویں صدی کے اس تاریخی عہد نامے کے جذباتی اتار چڑھاؤ، تصوراتی نیٹ ورک، فکری ماڈلز، مالی جوابدہی اور روزمرہ عملی حکمت کا گہرا مطالعہ کیجیے۔'
                 : 'Explore the emotional cadence, conceptual network, strategic mental models, fiscal accountability, and daily practical habits woven through Imam Ali’s 7th-century charter to Malik al-Ashtar, Governor of Egypt.'}
             </p>
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
+              <span>{ui.projectCredit}</span>
+              <span
+                className="inline-flex min-h-8 items-center rounded-full border border-amber-200 bg-amber-50 px-3 font-semibold text-amber-900"
+                role="status"
+              >
+                {ui.workInProgress}
+              </span>
+            </div>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <button

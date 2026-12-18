@@ -79,6 +79,14 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 .font-display {
   font-family: var(--font-display);
 }
@@ -104,8 +112,27 @@ body {
 
 [dir="rtl"] .font-reading {
   font-family: var(--font-urdu);
-  font-size: var(--reading-size);
+  font-size: calc(var(--reading-size) * 1.08);
   line-height: var(--urdu-leading);
+}
+
+html[lang="ur"] .text-xs {
+  font-size: 0.875rem;
+  line-height: 1.85;
+}
+
+html[lang="ur"] .text-sm {
+  font-size: 1rem;
+  line-height: 1.9;
+}
+
+html[lang="ur"] .text-base {
+  font-size: 1.0625rem;
+  line-height: 1.9;
+}
+
+html[lang="ur"] .text-lg {
+  line-height: 2;
 }
 
 [dir="rtl"] p,
