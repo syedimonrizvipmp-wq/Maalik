@@ -195,11 +195,11 @@ export const NetworkAndMindMap: React.FC<NetworkAndMindMapProps> = ({
   };
 
   return (
-    <div className="mx-auto max-w-[1280px] space-y-8 px-5 py-10 sm:px-8">
+    <div className="mx-auto max-w-[1600px] space-y-7 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-10 lg:px-8 2xl:px-10">
       {/* Header + Mode Switcher */}
       <div className="flex flex-col gap-4 border-b pb-6 md:flex-row md:items-end md:justify-between" style={{ borderColor: 'var(--border-hairline)' }}>
         <div>
-          <h1 className="font-display text-3xl font-semibold">
+          <h1 className="font-display text-2xl font-semibold sm:text-3xl xl:text-4xl">
             {isUrdu
               ? 'فلسفیانہ روابط اور تصوراتی ڈھانچہ'
               : 'Philosophical Connections & Conceptual Architecture'}
@@ -211,11 +211,11 @@ export const NetworkAndMindMap: React.FC<NetworkAndMindMapProps> = ({
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border p-1 self-start" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-hairline)' }}>
+        <div className="flex w-full flex-wrap self-start rounded-xl border p-1 md:w-auto" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-hairline)' }}>
           <button
             type="button"
             onClick={() => setSubMode('network')}
-            className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors whitespace-nowrap ${
+            className={`inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-2 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm ${
               subMode === 'network' ? 'bg-white text-blue-900 shadow-xs font-semibold' : 'text-zinc-600 hover:text-zinc-900'
             }`}
           >
@@ -225,7 +225,7 @@ export const NetworkAndMindMap: React.FC<NetworkAndMindMapProps> = ({
           <button
             type="button"
             onClick={() => setSubMode('mindmap')}
-            className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors whitespace-nowrap ${
+            className={`inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-2 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm ${
               subMode === 'mindmap' ? 'bg-white text-blue-900 shadow-xs font-semibold' : 'text-zinc-600 hover:text-zinc-900'
             }`}
           >
@@ -239,7 +239,7 @@ export const NetworkAndMindMap: React.FC<NetworkAndMindMapProps> = ({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Network Canvas */}
           <div
-            className="flex flex-col rounded-2xl border p-5 lg:col-span-8"
+            className="flex min-w-0 flex-col rounded-2xl border p-4 sm:p-5 lg:col-span-8"
             style={{
               backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-hairline)'
@@ -331,11 +331,11 @@ export const NetworkAndMindMap: React.FC<NetworkAndMindMapProps> = ({
             </div>
 
             {/* Interactive SVG Graph (LTR coordinates, Urdu Nastaleeq labels with crisp stroke halo) */}
-            <div className="relative mt-4 overflow-hidden rounded-xl border" dir="ltr" style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-hairline)' }}>
+            <div className="relative mt-4 overflow-x-auto overflow-y-hidden rounded-xl border" dir="ltr" style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-hairline)' }}>
               <svg
                 ref={svgRef}
                 viewBox="0 0 920 580"
-                className="h-[480px] w-full select-none touch-none sm:h-[540px]"
+                className="h-[380px] min-w-[640px] w-full select-none touch-auto sm:h-[480px] sm:min-w-0 xl:h-[540px]"
                 onPointerMove={handlePointerMove}
                 onPointerUp={() => setDraggingId(null)}
                 onPointerLeave={() => setDraggingId(null)}
@@ -448,7 +448,7 @@ export const NetworkAndMindMap: React.FC<NetworkAndMindMapProps> = ({
 
           {/* Connection Inspector */}
           <div
-            className="flex flex-col justify-between rounded-2xl border p-6 lg:col-span-4"
+            className="flex min-w-0 flex-col justify-between rounded-2xl border p-4 sm:p-6 lg:col-span-4"
             style={{
               backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-hairline)'

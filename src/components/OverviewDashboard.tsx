@@ -123,10 +123,10 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
   };
 
   return (
-    <div className="mx-auto max-w-[1280px] space-y-12 px-5 py-10 sm:px-8">
+    <div className="mx-auto max-w-[1600px] space-y-10 px-4 py-6 sm:space-y-12 sm:px-6 sm:py-10 lg:px-8 2xl:px-10">
       {/* Hero Editorial Composition */}
       <section
-        className="rounded-2xl border p-7 sm:p-10"
+        className="rounded-2xl border p-5 sm:p-8 lg:p-10"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-hairline)'
@@ -142,7 +142,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
               <span>{preface.translator}</span>
             </div>
 
-            <h1 className="font-display headline-balance mt-3 text-3xl font-semibold tracking-tight sm:text-5xl">
+            <h1 className="font-display headline-balance mt-3 text-2xl font-semibold tracking-tight sm:text-4xl xl:text-5xl">
               {isUrdu
                 ? 'عادلانہ قیادت اور طرزِ حکمرانی کا تجزیاتی مرقع'
                 : 'An Analytical Atlas of Ethical Leadership & Governance'}

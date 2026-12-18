@@ -43,13 +43,13 @@ export const TopBar: React.FC<TopBarProps> = ({
         borderColor: 'var(--border-hairline)'
       }}
     >
-      <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-6 px-5 py-3 sm:px-8">
+      <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-2.5 sm:gap-6 sm:px-6 sm:py-3 lg:px-8 2xl:px-10">
         {/* Zone 1: Single text element wordmark */}
         <button
           type="button"
           onClick={() => handleSelect('overview')}
-          className={`font-display text-start font-semibold tracking-tight whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-800 ${
-            isUrdu ? 'text-xl py-1' : 'text-xl'
+          className={`font-display min-w-0 max-w-[52vw] truncate text-start text-lg font-semibold tracking-tight shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-800 sm:max-w-none sm:text-xl ${
+            isUrdu ? 'py-1' : ''
           }`}
           style={{ color: 'var(--text-primary)' }}
         >
@@ -89,11 +89,12 @@ export const TopBar: React.FC<TopBarProps> = ({
         </nav>
 
         {/* Zone 3: 1 Primary Action + mobile menu trigger */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={onOpenAccessibility}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+            aria-label={t.fontsAndLanguage}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors duration-150 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800 sm:px-3.5 sm:text-sm"
             style={{
               borderColor: 'var(--border-hairline)',
               backgroundColor: 'var(--bg-surface)',
@@ -101,7 +102,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             }}
           >
             <Type className="h-4 w-4 text-blue-900 shrink-0" aria-hidden="true" />
-            <span>{t.fontsAndLanguage}</span>
+            <span className="hidden sm:inline">{t.fontsAndLanguage}</span>
           </button>
 
           <button
@@ -109,7 +110,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="inline-flex lg:hidden h-10 w-10 items-center justify-center rounded-lg border transition-colors hover:bg-zinc-50"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border transition-colors hover:bg-zinc-50 lg:hidden"
             style={{
               borderColor: 'var(--border-hairline)',
               color: 'var(--text-primary)'
@@ -128,8 +129,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           borderColor: 'var(--border-hairline)'
         }}
       >
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-5 py-1.5 sm:px-8">
-          <span className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--text-muted)' }}>
+        <div className="mx-auto flex max-w-[1600px] items-center justify-end gap-4 px-4 py-2 sm:justify-between sm:px-6 sm:py-1.5 lg:px-8 2xl:px-10">
+          <span className="hidden items-center gap-1.5 text-xs sm:flex" style={{ color: 'var(--text-muted)' }}>
             <Languages className="h-3.5 w-3.5 text-blue-900 shrink-0" aria-hidden="true" />
             <span>{isUrdu ? 'زبان منتخب کریں (نستعلیق اردو / انگریزی)' : 'Edition Language (English / اردو نستعلیق)'}</span>
           </span>
@@ -137,7 +138,8 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={() => onChangeLanguage('en')}
-              className={`rounded-md px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+              aria-label="English"
+              className={`min-h-10 rounded-md px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
                 language === 'en' ? 'bg-blue-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
               }`}
               style={{ fontFamily: 'var(--font-ui)' }}
@@ -147,7 +149,8 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={() => onChangeLanguage('ur')}
-              className={`rounded-md px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+              aria-label="Urdu"
+              className={`min-h-10 rounded-md px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
                 language === 'ur' ? 'bg-blue-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
               }`}
               style={{ fontFamily: 'var(--font-urdu)', lineHeight: 1.9 }}
@@ -162,7 +165,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       {mobileMenuOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="lg:hidden border-t px-5 py-3"
+          className="border-t px-4 py-3 sm:px-5 lg:hidden"
           style={{
             backgroundColor: 'var(--bg-surface)',
             borderColor: 'var(--border-hairline)'
