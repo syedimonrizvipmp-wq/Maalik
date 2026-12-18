@@ -135,6 +135,33 @@ html[lang="ur"] .text-lg {
   line-height: 2;
 }
 
+@media (min-width: 1024px) {
+  html[lang="ur"] .text-xs {
+    font-size: 1rem;
+    line-height: 1.95;
+  }
+
+  html[lang="ur"] .text-sm {
+    font-size: 1.125rem;
+    line-height: 2;
+  }
+
+  html[lang="ur"] .text-base {
+    font-size: 1.1875rem;
+    line-height: 2;
+  }
+
+  html[lang="ur"] .text-lg {
+    font-size: 1.375rem;
+    line-height: 2.1;
+  }
+
+  html[lang="ur"] .font-reading {
+    font-size: calc(var(--reading-size) * 1.2);
+    line-height: 2.45;
+  }
+}
+
 [dir="rtl"] p,
 [dir="rtl"] h1,
 [dir="rtl"] h2,
