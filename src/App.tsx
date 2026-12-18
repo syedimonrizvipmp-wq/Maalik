@@ -1,17 +1,29 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { AccessibilityDrawer } from './components/AccessibilityDrawer';
-import { DailyWisdomStudio } from './components/DailyWisdomStudio';
-import { LetterReader } from './components/LetterReader';
-import { MentalModelsLab } from './components/MentalModelsLab';
-import { NetworkAndMindMap } from './components/NetworkAndMindMap';
-import { OverviewDashboard } from './components/OverviewDashboard';
 import { TopBar } from './components/TopBar';
-import { HISTORICAL_PREFACE } from './data/letter53Data';
+import { HISTORICAL_PREFACE, LETTER_SECTIONS } from './data/letter53Data';
 import { getUiText } from './data/uiStrings';
 import { AppView, Language, ReadingPreferences } from './types/letter';
 
 const PREFS_STORAGE_KEY = 'treasure_reading_prefs_v1';
 const LANG_STORAGE_KEY = 'treasure_lang_v1';
+const LAST_SECTION_STORAGE_KEY = 'treasure_last_section_v1';
+
+const OverviewDashboard = lazy(() =>
+  import('./components/OverviewDashboard').then((module) => ({ default: module.OverviewDashboard }))
+);
+const DailyWisdomStudio = lazy(() =>
+  import('./components/DailyWisdomStudio').then((module) => ({ default: module.DailyWisdomStudio }))
+);
+const LetterReader = lazy(() =>
+  import('./components/LetterReader').then((module) => ({ default: module.LetterReader }))
+);
+const MentalModelsLab = lazy(() =>
+  import('./components/MentalModelsLab').then((module) => ({ default: module.MentalModelsLab }))
+);
+const NetworkAndMindMap = lazy(() =>
+  import('./components/NetworkAndMindMap').then((module) => ({ default: module.NetworkAndMindMap }))
+);
 
 const DEFAULT_PREFERENCES: ReadingPreferences = {
   fontId: 'source-serif',
@@ -55,7 +67,14 @@ const URDU_LEADING_MAP: Record<ReadingPreferences['lineSpacing'], string> = {
 
 export default function App() {
   const [activeView, setActiveView] = useState<AppView>('overview');
-  const [activeSectionId, setActiveSectionId] = useState<string>('sec-01');
+  const [activeSectionId, setActiveSectionId] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem(LAST_SECTION_STORAGE_KEY);
+      return saved && LETTER_SECTIONS.some((section) => section.id === saved) ? saved : 'sec-01';
+    } catch {
+      return 'sec-01';
+    }
+  });
   const [highlightQuery, setHighlightQuery] = useState<string>('');
   const [accessibilityOpen, setAccessibilityOpen] = useState<boolean>(false);
 
@@ -107,6 +126,14 @@ export default function App() {
     }
   }, [preferences]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(LAST_SECTION_STORAGE_KEY, activeSectionId);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [activeSectionId]);
+
   const handleChangeLanguage = (nextLang: Language) => {
     if (nextLang !== language) {
       setHighlightQuery('');
@@ -122,6 +149,11 @@ export default function App() {
   const handleNavigateToSection = (sectionId: string) => {
     setActiveSectionId(sectionId);
     setActiveView('reader');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectSection = (sectionId: string) => {
+    setActiveSectionId(sectionId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -144,45 +176,54 @@ export default function App() {
       />
 
       <div className="flex-1">
-        {activeView === 'overview' && (
-          <OverviewDashboard
-            language={language}
-            onNavigateToSection={handleNavigateToSection}
-            onNavigateView={handleNavigateView}
-            onSearchKeywordInReader={handleSearchKeywordInReader}
-          />
-        )}
+        <Suspense
+          fallback={
+            <div className="mx-auto max-w-[1600px] px-4 py-10 text-center text-sm text-zinc-600" role="status">
+              {language === 'ur' ? 'صفحہ لوڈ ہو رہا ہے…' : 'Loading this section…'}
+            </div>
+          }
+        >
+          {activeView === 'overview' && (
+            <OverviewDashboard
+              language={language}
+              lastReadSectionId={activeSectionId}
+              onNavigateToSection={handleNavigateToSection}
+              onNavigateView={handleNavigateView}
+              onSearchKeywordInReader={handleSearchKeywordInReader}
+            />
+          )}
 
-        {activeView === 'network' && (
-          <NetworkAndMindMap
-            language={language}
-            onNavigateToSection={handleNavigateToSection}
-          />
-        )}
+          {activeView === 'network' && (
+            <NetworkAndMindMap
+              language={language}
+              onNavigateToSection={handleNavigateToSection}
+            />
+          )}
 
-        {activeView === 'models' && (
-          <MentalModelsLab
-            language={language}
-            onNavigateToSection={handleNavigateToSection}
-          />
-        )}
+          {activeView === 'models' && (
+            <MentalModelsLab
+              language={language}
+              onNavigateToSection={handleNavigateToSection}
+            />
+          )}
 
-        {activeView === 'reader' && (
-          <LetterReader
-            language={language}
-            activeSectionId={activeSectionId}
-            onSelectSection={setActiveSectionId}
-            highlightQuery={highlightQuery}
-            onChangeHighlightQuery={setHighlightQuery}
-          />
-        )}
+          {activeView === 'reader' && (
+            <LetterReader
+              language={language}
+              activeSectionId={activeSectionId}
+              onSelectSection={handleSelectSection}
+              highlightQuery={highlightQuery}
+              onChangeHighlightQuery={setHighlightQuery}
+            />
+          )}
 
-        {activeView === 'practice' && (
-          <DailyWisdomStudio
-            language={language}
-            onNavigateToSection={handleNavigateToSection}
-          />
-        )}
+          {activeView === 'practice' && (
+            <DailyWisdomStudio
+              language={language}
+              onNavigateToSection={handleNavigateToSection}
+            />
+          )}
+        </Suspense>
       </div>
 
       <footer

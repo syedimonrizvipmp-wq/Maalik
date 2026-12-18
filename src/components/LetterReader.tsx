@@ -44,7 +44,7 @@ interface LetterReaderProps {
 }
 
 type ScriptMode = 'current' | 'bilingual-ar' | 'trilingual';
-type AudioTrackLang = 'en' | 'ur' | 'ar';
+type AudioTrackLang = 'en' | 'ar';
 type ArabicEditionChoice = 'al-islam' | 'subhi';
 
 function splitIntoSpeechChunks(text: string, maxLen = 150): string[] {
@@ -178,7 +178,7 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
   const [showCustomImport, setShowCustomImport] = useState(false);
 
   // Use the device's built-in speech synthesis; no server-generated audio is needed.
-  const [audioLang, setAudioLang] = useState<AudioTrackLang>(isUrdu ? 'ur' : 'en');
+  const [audioLang, setAudioLang] = useState<AudioTrackLang>('en');
   const [selectedBrowserVoiceURI, setSelectedBrowserVoiceURI] = useState('');
   const [speechRate, setSpeechRate] = useState<number>(1.0);
   const [speechState, setSpeechState] = useState<'idle' | 'playing' | 'paused'>('idle');
@@ -244,11 +244,6 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
   useEffect(() => {
     speechRateRef.current = speechRate;
   }, [speechRate]);
-
-  // Keep audio default synced when user switches primary UI language unless Arabic is chosen
-  useEffect(() => {
-    setAudioLang((prev) => (prev === 'ar' ? 'ar' : isUrdu ? 'ur' : 'en'));
-  }, [isUrdu]);
 
   // Load speech synthesis voices
   useEffect(() => {
@@ -399,7 +394,7 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
   const speechSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
   const nativeVoicesForLanguage = useMemo(() => {
-    const prefix = audioLang === 'ar' ? 'ar' : audioLang === 'ur' ? 'ur' : 'en';
+    const prefix = audioLang === 'ar' ? 'ar' : 'en';
     return availableVoices.filter((voice) => voice.lang.toLowerCase().startsWith(prefix));
   }, [availableVoices, audioLang]);
 
@@ -416,11 +411,8 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
       }
       return paras;
     }
-    if (audioLang === 'ur') {
-      return currentUrSection.paragraphs;
-    }
     return currentEnSection.paragraphs;
-  }, [audioLang, currentSection.id, currentEnSection, currentUrSection, customArabic, arabicEditionChoice, alIslamEdition, currentArSection]);
+  }, [audioLang, currentSection.id, currentEnSection, customArabic, arabicEditionChoice, alIslamEdition, currentArSection]);
 
   const playBrowserParagraphs = (startIdx: number, sessionId: number) => {
     if (!speechSupported) {
@@ -436,8 +428,8 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
     if (!matchingVoice) {
       setAudioError(
         isUrdu
-          ? `اس ڈیوائس میں ${audioLang === 'ar' ? 'عربی' : audioLang === 'ur' ? 'اردو' : 'انگریزی'} آواز موجود نہیں۔ Android پر Settings > Accessibility > Text-to-speech output میں مفت وائس پیک انسٹال کریں۔`
-          : `No ${audioLang === 'ar' ? 'Arabic' : audioLang === 'ur' ? 'Urdu' : 'English'} voice is installed. On Android, install a free voice pack in Settings > Accessibility > Text-to-speech output.`
+          ? `اس ڈیوائس میں ${audioLang === 'ar' ? 'عربی' : 'انگریزی'} آواز موجود نہیں۔ Android پر Settings > Accessibility > Text-to-speech output میں مفت وائس پیک انسٹال کریں۔`
+          : `No ${audioLang === 'ar' ? 'Arabic' : 'English'} voice is installed. On Android, install a free voice pack in Settings > Accessibility > Text-to-speech output.`
       );
       setSpeechState('idle');
       setSpeakingIndex(-1);
@@ -470,8 +462,7 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
         }
 
         const utterance = new SpeechSynthesisUtterance(chunks[chunkIdx]);
-        utterance.lang =
-          audioLang === 'ar' ? 'ar-SA' : audioLang === 'ur' ? 'ur-PK' : 'en-US';
+        utterance.lang = audioLang === 'ar' ? 'ar-SA' : 'en-US';
         if (matchingVoice) {
           utterance.voice = matchingVoice;
         }
@@ -585,7 +576,7 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
   };
 
   return (
-    <div className="mx-auto max-w-[1600px] space-y-5 px-4 py-6 sm:space-y-6 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
+    <div className="mx-auto max-w-[1600px] space-y-5 px-4 py-6 pb-24 sm:space-y-6 sm:px-6 sm:py-8 lg:px-8 lg:pb-8 2xl:px-10">
       {/* Reader Control, Script Mode & Concept Search Bar */}
       <div
         className="rounded-2xl border p-4 sm:p-5"
@@ -715,8 +706,7 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
                 {(
                   [
                     { id: 'ar', label: 'العربية' },
-                    { id: 'en', label: 'English' },
-                    { id: 'ur', label: 'اردو' }
+                    { id: 'en', label: 'English' }
                   ] as const
                 ).map((track) => (
                   <button
@@ -837,8 +827,8 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
             {speechSupported && !matchingVoice && (
               <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
                 {isUrdu
-                  ? `آپ کے ڈیوائس میں ${audioLang === 'ar' ? 'عربی' : audioLang === 'ur' ? 'اردو' : 'انگریزی'} آواز دستیاب نہیں۔ Android پر Settings > Accessibility > Text-to-speech output میں مفت وائس پیک انسٹال کریں۔`
-                  : `No ${audioLang === 'ar' ? 'Arabic' : audioLang === 'ur' ? 'Urdu' : 'English'} voice is installed. On Android, install a free voice pack in Settings > Accessibility > Text-to-speech output.`}
+                  ? `آپ کے ڈیوائس میں ${audioLang === 'ar' ? 'عربی' : 'انگریزی'} آواز دستیاب نہیں۔ Android پر Settings > Accessibility > Text-to-speech output میں مفت وائس پیک انسٹال کریں۔`
+                  : `No ${audioLang === 'ar' ? 'Arabic' : 'English'} voice is installed. On Android, install a free voice pack in Settings > Accessibility > Text-to-speech output.`}
               </span>
             )}
           </div>
@@ -854,7 +844,7 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
         </div>
 
         {/* Quick Concept Highlight Filters */}
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t pt-3 text-xs" style={{ borderColor: 'var(--border-hairline)' }}>
+        <div className="mt-3 hidden flex-wrap items-center gap-1.5 border-t pt-3 text-xs sm:flex" style={{ borderColor: 'var(--border-hairline)' }}>
           <span className="me-1 font-medium" style={{ color: 'var(--text-muted)' }}>
             {isUrdu ? 'فوری تلاش:' : 'Quick Track:'}
           </span>
@@ -881,7 +871,7 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
       {/* Main Asymmetric Reading Canvas */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Left/Start Chapter Index Rail */}
-        <aside className="lg:col-span-3">
+        <aside className="hidden lg:col-span-3 lg:block">
           <div
             className="rounded-2xl border p-4 lg:sticky lg:top-28"
             style={{
@@ -1840,6 +1830,57 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
           </div>
         </aside>
       </div>
+      {!readAllMode && (
+        <nav
+          aria-label={isUrdu ? 'باب کی نیویگیشن' : 'Section navigation'}
+          className="fixed inset-x-0 bottom-0 z-30 border-t px-3 pt-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(24,24,27,0.08)] backdrop-blur lg:hidden"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--bg-surface) 96%, transparent)',
+            borderColor: 'var(--border-hairline)'
+          }}
+        >
+          <div className="mx-auto flex max-w-lg items-center gap-2">
+            <button
+              type="button"
+              disabled={currentIdx === 0}
+              onClick={() => onSelectSection(sections[currentIdx - 1].id)}
+              aria-label={isUrdu ? 'پچھلا باب' : 'Previous section'}
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border text-blue-950 disabled:opacity-40"
+              style={{ borderColor: 'var(--border-hairline)' }}
+            >
+              <PrevIcon className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <label className="min-w-0 flex-1">
+              <span className="sr-only">{isUrdu ? 'باب منتخب کریں' : 'Choose section'}</span>
+              <select
+                value={currentSection.id}
+                onChange={(event) => onSelectSection(event.target.value)}
+                className="min-h-11 w-full rounded-lg border bg-transparent px-3 text-sm font-medium"
+                style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-primary)' }}
+              >
+                {sections.map((section) => (
+                  <option key={section.id} value={section.id}>
+                    {section.order}. {section.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span className="font-mono-tabular shrink-0 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              {currentIdx + 1}/{sections.length}
+            </span>
+            <button
+              type="button"
+              disabled={currentIdx === sections.length - 1}
+              onClick={() => onSelectSection(sections[currentIdx + 1].id)}
+              aria-label={isUrdu ? 'اگلا باب' : 'Next section'}
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border bg-blue-900 text-white disabled:opacity-40"
+              style={{ borderColor: 'var(--border-hairline)' }}
+            >
+              <NextIcon className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+        </nav>
+      )}
     </div>
   );
 };
