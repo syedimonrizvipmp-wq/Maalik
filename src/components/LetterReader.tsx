@@ -45,7 +45,6 @@ interface LetterReaderProps {
 
 type ScriptMode = 'current' | 'bilingual-ar' | 'trilingual';
 type AudioTrackLang = 'en' | 'ur' | 'ar';
-type VoiceEngine = 'studio' | 'browser';
 type ArabicEditionChoice = 'al-islam' | 'subhi';
 
 function splitIntoSpeechChunks(text: string, maxLen = 150): string[] {
@@ -83,16 +82,6 @@ function splitIntoSpeechChunks(text: string, maxLen = 150): string[] {
   }
   pushBuffer();
   return chunks;
-}
-
-function base64ToBlobUrl(base64: string, mimeType = 'audio/wav'): string {
-  const binary = window.atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  const blob = new Blob([bytes], { type: mimeType });
-  return URL.createObjectURL(blob);
 }
 
 const BOOKMARKS_KEY = 'treasure_bookmarked_sections_v1';
@@ -188,20 +177,17 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
   const [showAllRoots, setShowAllRoots] = useState(false);
   const [showCustomImport, setShowCustomImport] = useState(false);
 
-  // Audio synthesis state (Dual-engine: Studio WAV primary + Fixed Browser Voice fallback)
+  // Use the device's built-in speech synthesis; no server-generated audio is needed.
   const [audioLang, setAudioLang] = useState<AudioTrackLang>(isUrdu ? 'ur' : 'en');
-  const [voiceEngine, setVoiceEngine] = useState<VoiceEngine>('studio');
+  const [selectedBrowserVoiceURI, setSelectedBrowserVoiceURI] = useState('');
   const [speechRate, setSpeechRate] = useState<number>(1.0);
   const [speechState, setSpeechState] = useState<'idle' | 'playing' | 'paused'>('idle');
-  const [audioLoading, setAudioLoading] = useState<boolean>(false);
   const [audioError, setAudioError] = useState<string | null>(null);
   const [speakingIndex, setSpeakingIndex] = useState<number>(-1);
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
   const speechSessionRef = useRef(0);
   const speechRateRef = useRef(speechRate);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const speechTimeoutRef = useRef<number | null>(null);
-  const ttsObjectUrlCacheRef = useRef<Map<string, string>>(new Map());
 
   const [bookmarks, setBookmarks] = useState<string[]>(() => {
     try {
@@ -254,12 +240,9 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
     }
   }, [customArabic]);
 
-  // Keep speechRateRef synced and update active Studio <audio> playbackRate immediately
+  // Keep speechRateRef synced for the active browser speech session.
   useEffect(() => {
     speechRateRef.current = speechRate;
-    if (audioRef.current) {
-      audioRef.current.playbackRate = speechRate;
-    }
   }, [speechRate]);
 
   // Keep audio default synced when user switches primary UI language unless Arabic is chosen
@@ -287,13 +270,6 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
       window.clearTimeout(speechTimeoutRef.current);
       speechTimeoutRef.current = null;
     }
-    if (audioRef.current) {
-      audioRef.current.onended = null;
-      audioRef.current.onerror = null;
-      audioRef.current.pause();
-      audioRef.current.src = '';
-      audioRef.current = null;
-    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       const synth = window.speechSynthesis;
       if (synth.speaking || synth.pending || synth.paused) {
@@ -302,17 +278,7 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
     }
     setSpeechState('idle');
     setSpeakingIndex(-1);
-    setAudioLoading(false);
   };
-
-  // Revoke cached Blob URLs on unmount
-  useEffect(() => {
-    const cache = ttsObjectUrlCacheRef.current;
-    return () => {
-      cache.forEach((url) => URL.revokeObjectURL(url));
-      cache.clear();
-    };
-  }, []);
 
   // Load complete al-islam.org Arabic edition attached by user
   useEffect(() => {
@@ -338,13 +304,6 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
       if (speechTimeoutRef.current !== null) {
         window.clearTimeout(speechTimeoutRef.current);
         speechTimeoutRef.current = null;
-      }
-      if (audioRef.current) {
-        audioRef.current.onended = null;
-        audioRef.current.onerror = null;
-        audioRef.current.pause();
-        audioRef.current.src = '';
-        audioRef.current = null;
       }
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         const synth = window.speechSynthesis;
@@ -439,14 +398,15 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
 
   const speechSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
-  const matchingVoice = useMemo(() => {
-    if (availableVoices.length === 0) return null;
+  const nativeVoicesForLanguage = useMemo(() => {
     const prefix = audioLang === 'ar' ? 'ar' : audioLang === 'ur' ? 'ur' : 'en';
-    return (
-      availableVoices.find((v) => v.lang.toLowerCase().startsWith(prefix)) ||
-      null
-    );
+    return availableVoices.filter((voice) => voice.lang.toLowerCase().startsWith(prefix));
   }, [availableVoices, audioLang]);
+
+  const matchingVoice =
+    nativeVoicesForLanguage.find((voice) => voice.voiceURI === selectedBrowserVoiceURI) ||
+    nativeVoicesForLanguage[0] ||
+    null;
 
   const audioParagraphs = useMemo(() => {
     if (audioLang === 'ar') {
@@ -462,41 +422,22 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
     return currentEnSection.paragraphs;
   }, [audioLang, currentSection.id, currentEnSection, currentUrSection, customArabic, arabicEditionChoice, alIslamEdition, currentArSection]);
 
-  const fetchStudioAudioUrl = async (text: string, lang: AudioTrackLang): Promise<string> => {
-    const cacheKey = `${lang}::${text}`;
-    const existing = ttsObjectUrlCacheRef.current.get(cacheKey);
-    if (existing) return existing;
-
-    const response = await fetch('/api/tts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, lang })
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || !data?.audioBase64) {
-      throw new Error(data?.error || 'Studio Voice audio generation failed.');
-    }
-
-    const blobUrl = base64ToBlobUrl(data.audioBase64, data.mimeType || 'audio/wav');
-    const cache = ttsObjectUrlCacheRef.current;
-    if (cache.size >= 60) {
-      const oldestKey = cache.keys().next().value;
-      if (oldestKey) {
-        const oldestUrl = cache.get(oldestKey);
-        if (oldestUrl) URL.revokeObjectURL(oldestUrl);
-        cache.delete(oldestKey);
-      }
-    }
-    cache.set(cacheKey, blobUrl);
-    return blobUrl;
-  };
-
   const playBrowserParagraphs = (startIdx: number, sessionId: number) => {
     if (!speechSupported) {
       setAudioError(
         isUrdu
           ? 'اس براؤزر میں آواز کی سہولت دستیاب نہیں۔'
           : 'Browser speech synthesis is unavailable in this environment.'
+      );
+      setSpeechState('idle');
+      setSpeakingIndex(-1);
+      return;
+    }
+    if (!matchingVoice) {
+      setAudioError(
+        isUrdu
+          ? `اس ڈیوائس میں ${audioLang === 'ar' ? 'عربی' : audioLang === 'ur' ? 'اردو' : 'انگریزی'} آواز موجود نہیں۔ Android پر Settings > Accessibility > Text-to-speech output میں مفت وائس پیک انسٹال کریں۔`
+          : `No ${audioLang === 'ar' ? 'Arabic' : audioLang === 'ur' ? 'Urdu' : 'English'} voice is installed. On Android, install a free voice pack in Settings > Accessibility > Text-to-speech output.`
       );
       setSpeechState('idle');
       setSpeakingIndex(-1);
@@ -547,8 +488,8 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
           setSpeakingIndex(-1);
           setAudioError(
             isUrdu
-              ? `براؤزر آواز چلانے میں ناکام (${event.error})۔ براہِ کرم "اسٹوڈیو آواز" منتخب کریں۔`
-              : `Browser voice failed (${event.error}). Switch to Studio Voice for reliable playback.`
+              ? `ڈیوائس کی آواز چلانے میں ناکامی (${event.error})۔`
+              : `Device speech failed (${event.error}).`
           );
         };
         synth.speak(utterance);
@@ -570,98 +511,10 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
     }
   };
 
-  const playStudioParagraph = async (idx: number, sessionId: number) => {
-    if (speechSessionRef.current !== sessionId || idx >= audioParagraphs.length) {
-      if (speechSessionRef.current === sessionId) {
-        setSpeechState('idle');
-        setSpeakingIndex(-1);
-        setAudioLoading(false);
-      }
-      return;
-    }
-
-    setSpeakingIndex(idx);
-    setAudioLoading(true);
-    setAudioError(null);
-
-    try {
-      const blobUrl = await fetchStudioAudioUrl(audioParagraphs[idx], audioLang);
-      if (speechSessionRef.current !== sessionId) return;
-
-      // Background-prefetch the next paragraph for seamless transitions
-      if (idx + 1 < audioParagraphs.length) {
-        void fetchStudioAudioUrl(audioParagraphs[idx + 1], audioLang).catch(() => {});
-      }
-
-      const audio = new Audio(blobUrl);
-      audio.playbackRate = speechRateRef.current;
-      audioRef.current = audio;
-
-      audio.onended = () => {
-        if (speechSessionRef.current === sessionId) {
-          audioRef.current = null;
-          void playStudioParagraph(idx + 1, sessionId);
-        }
-      };
-
-      audio.onerror = () => {
-        if (speechSessionRef.current === sessionId) {
-          audioRef.current = null;
-          setAudioLoading(false);
-          setSpeechState('idle');
-          setSpeakingIndex(-1);
-          setAudioError(
-            isUrdu
-              ? 'آڈیو چلانے میں خرابی پیش آئی۔'
-              : 'Audio playback encountered an error.'
-          );
-        }
-      };
-
-      await audio.play();
-      if (speechSessionRef.current === sessionId) {
-        setAudioLoading(false);
-      }
-    } catch (err: unknown) {
-      if (speechSessionRef.current !== sessionId) return;
-      setAudioLoading(false);
-
-      const errMsg = err instanceof Error ? err.message : 'Studio Voice failed.';
-      if (speechSupported && matchingVoice) {
-        setAudioError(
-          isUrdu
-            ? 'اسٹوڈیو آواز عارضی طور پر دستیاب نہیں، براؤزر کی آواز چلائی جا رہی ہے۔'
-            : 'Studio Voice unavailable right now — using native browser voice.'
-        );
-        playBrowserParagraphs(idx, sessionId);
-      } else if (speechSupported && audioLang === 'en') {
-        setAudioError(
-          isUrdu
-            ? 'اسٹوڈیو آواز دستیاب نہیں، براؤزر کی آواز چلائی جا رہی ہے۔'
-            : 'Studio Voice unavailable — using browser voice.'
-        );
-        playBrowserParagraphs(idx, sessionId);
-      } else {
-        setSpeechState('idle');
-        setSpeakingIndex(-1);
-        setAudioError(
-          isUrdu
-            ? `اسٹوڈیو آواز دستیاب نہیں (${errMsg}) اور اس براؤزر میں ${audioLang === 'ar' ? 'عربی' : 'اردو'} وائس پیک موجود نہیں۔`
-            : `Studio Voice unavailable (${errMsg}) and no native ${audioLang === 'ar' ? 'Arabic' : audioLang === 'ur' ? 'Urdu' : 'English'} OS voice is installed.`
-        );
-      }
-    }
-  };
-
   const handlePlayOrResume = () => {
     if (audioParagraphs.length === 0) return;
 
     if (speechState === 'paused') {
-      if (audioRef.current) {
-        void audioRef.current.play();
-        setSpeechState('playing');
-        return;
-      }
       if (speechSupported) {
         window.speechSynthesis.resume();
         setSpeechState('playing');
@@ -673,20 +526,10 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
     setAudioError(null);
     const sessionId = speechSessionRef.current;
     setSpeechState('playing');
-
-    if (voiceEngine === 'studio') {
-      void playStudioParagraph(0, sessionId);
-    } else {
-      playBrowserParagraphs(0, sessionId);
-    }
+    playBrowserParagraphs(0, sessionId);
   };
 
   const handlePauseSpeech = () => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      setSpeechState('paused');
-      return;
-    }
     if (!speechSupported) return;
     window.speechSynthesis.pause();
     setSpeechState('paused');
@@ -856,7 +699,7 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
           </div>
         </div>
 
-        {/* Dual-Engine Read-Aloud Narration Bar */}
+        {/* Device-native Read-Aloud */}
         <div
           className="mt-3 flex flex-col gap-2.5 border-t pt-3"
           style={{ borderColor: 'var(--border-hairline)' }}
@@ -893,34 +736,28 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
                 ))}
               </div>
 
-              <div className="inline-flex rounded-lg border p-0.5" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-hairline)' }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopSpeech();
-                    setAudioError(null);
-                    setVoiceEngine('studio');
-                  }}
-                  className={`min-h-[34px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                    voiceEngine === 'studio' ? 'bg-white text-blue-950 shadow-xs' : 'text-zinc-600'
-                  }`}
-                >
-                  {isUrdu ? 'اسٹوڈیو آواز' : 'Studio Voice'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopSpeech();
-                    setAudioError(null);
-                    setVoiceEngine('browser');
-                  }}
-                  className={`min-h-[34px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                    voiceEngine === 'browser' ? 'bg-white text-blue-950 shadow-xs' : 'text-zinc-600'
-                  }`}
-                >
-                  {isUrdu ? 'براؤزر آواز' : 'Browser Voice'}
-                </button>
-              </div>
+              {nativeVoicesForLanguage.length > 0 && (
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-700">
+                  <span>{isUrdu ? 'ڈیوائس کی آواز' : 'Device voice'}</span>
+                  <select
+                    value={matchingVoice?.voiceURI || ''}
+                    onChange={(event) => {
+                      stopSpeech();
+                      setAudioError(null);
+                      setSelectedBrowserVoiceURI(event.target.value);
+                    }}
+                    className="min-h-10 max-w-56 rounded-lg border bg-white px-2.5 text-xs"
+                    style={{ borderColor: 'var(--border-hairline)' }}
+                    aria-label={isUrdu ? 'ڈیوائس کی آواز منتخب کریں' : 'Select device voice'}
+                  >
+                    {nativeVoicesForLanguage.map((voice) => (
+                      <option key={`${voice.voiceURI}-${voice.lang}`} value={voice.voiceURI}>
+                        {voice.name} ({voice.lang})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
 
               <div className="inline-flex items-center gap-1">
                 {[0.8, 1.0, 1.2].map((spd) => (
@@ -928,7 +765,7 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
                     key={spd}
                     type="button"
                     onClick={() => {
-                      if (voiceEngine === 'browser' && speechState !== 'idle') {
+                      if (speechState !== 'idle') {
                         stopSpeech();
                       }
                       setSpeechRate(spd);
@@ -944,7 +781,7 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
                 ))}
               </div>
 
-              {voiceEngine === 'studio' || speechSupported ? (
+              {speechSupported ? (
                 <div className="flex items-center gap-1.5">
                   {speechState === 'playing' ? (
                     <button
@@ -952,16 +789,8 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
                       onClick={handlePauseSpeech}
                       className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-blue-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800"
                     >
-                      {audioLoading ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
-                      ) : (
-                        <Pause className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      )}
-                      <span>
-                        {audioLoading
-                          ? isUrdu ? 'آواز تیار ہو رہی ہے...' : 'Loading audio...'
-                          : isUrdu ? 'روکیں' : 'Pause'}
-                      </span>
+                      <Pause className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{isUrdu ? 'روکیں' : 'Pause'}</span>
                     </button>
                   ) : (
                     <button
@@ -999,17 +828,17 @@ export const LetterReader: React.FC<LetterReaderProps> = ({
               ) : (
                 <span className="text-xs text-amber-800">
                   {isUrdu
-                    ? 'اس براؤزر میں مقامی آواز کی سہولت دستیاب نہیں۔ براہِ کرم "اسٹوڈیو آواز" استعمال کریں۔'
-                    : 'Browser speech synthesis is unavailable here. Use Studio Voice.'}
+                    ? 'اس براؤزر میں ڈیوائس کی آواز دستیاب نہیں۔ Android پر ڈیوائس کی Text-to-speech سہولت استعمال کریں۔'
+                    : 'Device speech is unavailable in this browser. Use your device’s built-in text-to-speech support.'}
                 </span>
               )}
             </div>
 
-            {voiceEngine === 'browser' && speechSupported && availableVoices.length > 0 && !matchingVoice && (
+            {speechSupported && !matchingVoice && (
               <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
                 {isUrdu
-                  ? `نوٹ: آپ کے سسٹم میں ${audioLang === 'ar' ? 'عربی' : audioLang === 'ur' ? 'اردو' : 'انگریزی'} وائس پیک انسٹال نہیں — بہتر تلفظ کے لیے "اسٹوڈیو آواز" استعمال کریں۔`
-                  : `No native ${audioLang === 'ar' ? 'Arabic' : audioLang === 'ur' ? 'Urdu' : 'English'} OS voice detected — use Studio Voice for authentic pronunciation.`}
+                  ? `آپ کے ڈیوائس میں ${audioLang === 'ar' ? 'عربی' : audioLang === 'ur' ? 'اردو' : 'انگریزی'} آواز دستیاب نہیں۔ Android پر Settings > Accessibility > Text-to-speech output میں مفت وائس پیک انسٹال کریں۔`
+                  : `No ${audioLang === 'ar' ? 'Arabic' : audioLang === 'ur' ? 'Urdu' : 'English'} voice is installed. On Android, install a free voice pack in Settings > Accessibility > Text-to-speech output.`}
               </span>
             )}
           </div>

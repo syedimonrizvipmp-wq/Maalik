@@ -29,7 +29,6 @@ interface ArabicAnalysisPayload {
 }
 
 const analysisCache = new Map<string, ArabicAnalysisPayload>();
-const ttsCache = new Map<string, string>();
 
 const ENV_API_KEY = process.env.GEMINI_API_KEY?.trim();
 const HAS_API_KEY = Boolean(ENV_API_KEY && ENV_API_KEY !== 'MY_GEMINI_API_KEY');
@@ -37,15 +36,6 @@ const HAS_API_KEY = Boolean(ENV_API_KEY && ENV_API_KEY !== 'MY_GEMINI_API_KEY');
 const ai = HAS_API_KEY
   ? new GoogleGenAI({
       apiKey: ENV_API_KEY,
-      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-    })
-  : null;
-
-// Audio TTS requires v1beta
-const audioAi = HAS_API_KEY
-  ? new GoogleGenAI({
-      apiKey: ENV_API_KEY,
-      apiVersion: 'v1beta',
       httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
     })
   : null;
@@ -211,92 +201,6 @@ async function startServer() {
       res.json({ analysis: parsed, cached: false });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Unable to complete contextual Arabic analysis.';
-      const status =
-        message.includes('403') || message.includes('PERMISSION_DENIED')
-          ? 403
-          : message.includes('429') || message.includes('RESOURCE_EXHAUSTED')
-            ? 429
-            : 500;
-      res.status(status).json({ error: message });
-    }
-  });
-
-  app.post('/api/tts', async (req, res) => {
-    const text = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 2600) : '';
-    const lang = req.body?.lang === 'ar' || req.body?.lang === 'ur' ? req.body.lang : 'en';
-
-    if (!text) {
-      res.status(400).json({ error: 'Please provide text to synthesize.' });
-      return;
-    }
-
-    const cacheKey = `${lang}::${text}`;
-    const cachedWav = ttsCache.get(cacheKey);
-    if (cachedWav) {
-      res.json({ audioBase64: cachedWav, mimeType: 'audio/wav', cached: true });
-      return;
-    }
-
-    if (!audioAi) {
-      res.status(503).json({ error: 'GEMINI_API_KEY is not configured for Studio Voice synthesis.' });
-      return;
-    }
-
-    const langCode = lang === 'ar' ? 'ar-EG' : lang === 'ur' ? 'ur-PK' : 'en-US';
-    const voiceName = lang === 'ur' ? 'Kore' : 'Charon';
-    const styleNote =
-      lang === 'ar'
-        ? 'Clear, reverent, measured Classical Arabic recitation'
-        : lang === 'ur'
-          ? 'Warm, articulate, dignified Urdu literary narration'
-          : 'Measured, calm, authoritative scholarly reading';
-
-    try {
-      const interaction = await audioAi.interactions.create({
-        model: 'gemini-3.8-flash-lite-tts',
-        input: [
-          {
-            type: 'text',
-            text,
-            annotations: [
-              {
-                type: 'speech_metadata',
-                style: styleNote,
-              },
-            ],
-          },
-        ],
-        response_format: { type: 'audio' },
-        generation_config: {
-          speech_config: [
-            {
-              language: langCode,
-              voice: voiceName,
-            },
-          ],
-        },
-        store: false,
-      });
-
-      const audio = interaction.output_audio;
-      if (!audio?.data) {
-        res.status(502).json({ error: 'Studio Voice returned no audio data.' });
-        return;
-      }
-
-      if (ttsCache.size > 90) {
-        const firstKey = ttsCache.keys().next().value;
-        if (firstKey) ttsCache.delete(firstKey);
-      }
-      ttsCache.set(cacheKey, audio.data);
-
-      res.json({
-        audioBase64: audio.data,
-        mimeType: audio.mime_type || 'audio/wav',
-        cached: false,
-      });
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Unable to generate Studio Voice audio.';
       const status =
         message.includes('403') || message.includes('PERMISSION_DENIED')
           ? 403

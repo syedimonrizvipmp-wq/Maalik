@@ -411,7 +411,7 @@ export const NetworkAndMindMap: React.FC<NetworkAndMindMapProps> = ({
                           className="font-semibold fill-zinc-900"
                           style={{
                             fontFamily: isUrdu ? 'var(--font-urdu)' : 'var(--font-ui)',
-                            fontSize: isUrdu ? '12.5px' : '11px',
+                            fontSize: isUrdu ? '14px' : '11px',
                             paintOrder: 'stroke',
                             stroke: '#faf9f6',
                             strokeWidth: '4px',
